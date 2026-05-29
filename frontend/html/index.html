@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grocery ARM System</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <!-- Chart.js from CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ── LOADING OVERLAY ─────────────────────────────────── -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-box">
+    <div class="loading-spinner"></div>
+    <div class="loading-text" id="loadingText">Processing...</div>
+    <div class="loading-sub" id="loadingSub">Running Pandas pipeline</div>
+  </div>
+</div>
+
+<!-- ── TOAST CONTAINER ────────────────────────────────── -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ── APP WRAPPER ────────────────────────────────────── -->
+<div class="app-wrapper">
+
+  <!-- ═══════════════ SIDEBAR ═══════════════════════════ -->
+  <aside class="sidebar">
+
+    <div class="sidebar-logo">
+      <div class="logo-icon">🛒</div>
+      <div class="logo-title">Grocery ARM<br>System</div>
+    </div>
+
+    <!-- DATA SECTION -->
+    <div class="sidebar-section always-show">
+      <div class="sidebar-section-label">Data</div>
+
+      <button class="nav-btn" data-action="raw-data">
+        <span class="btn-icon">📄</span>
+        View Raw Data
+      </button>
+      <button class="nav-btn" data-action="clean-data">
+        <span class="btn-icon">🧹</span>
+        Clean Data
+      </button>
+      <button class="nav-btn" data-action="transactions">
+        <span class="btn-icon">🗂️</span>
+        Transactions
+      </button>
+      <button class="nav-btn" data-action="all-items">
+        <span class="btn-icon">🏷️</span>
+        All Items
+      </button>
+    </div>
+
+    <!-- ANALYSIS SECTION -->
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Analysis</div>
+
+      <button class="nav-btn" data-action="frequency">
+        <span class="btn-icon">📊</span>
+        Frequency Table
+      </button>
+      <button class="nav-btn" data-action="frequent-items">
+        <span class="btn-icon">⭐</span>
+        Frequent Items
+        <span class="btn-badge">≥20%</span>
+      </button>
+      <button class="nav-btn" data-action="pair-itemsets">
+        <span class="btn-icon">🔗</span>
+        Pair Itemsets
+      </button>
+      <button class="nav-btn" data-action="assoc-rules">
+        <span class="btn-icon">⚡</span>
+        Assoc. Rules
+      </button>
+    </div>
+
+    <!-- CHARTS SECTION -->
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Charts</div>
+
+      <button class="nav-btn" data-action="freq-chart">
+        <span class="btn-icon">📈</span>
+        Frequency Chart
+      </button>
+      <button class="nav-btn" data-action="pair-chart">
+        <span class="btn-icon">📉</span>
+        Pair Freq. Chart
+      </button>
+    </div>
+
+    <div class="sidebar-footer">
+      <span class="status-dot" id="statusDot"></span>
+      <span class="status-text" id="statusText">No file loaded</span>
+    </div>
+
+  </aside>
+  <!-- ═════════════════════════════════════════════════════ -->
+
+
+  <!-- ═══════════════ MAIN CONTENT ═════════════════════════ -->
+  <div class="main-content">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="topbar-title">
+        <span>GROCERY</span> · Association Rule Mining Dashboard
+      </div>
+      <div class="topbar-right">
+        <span class="min-support-badge">min_support = 0.20</span>
+      </div>
+    </div>
+
+    <!-- PAGE BODY -->
+    <div class="page-body">
+
+      <!-- ─── HERO SECTION ─────────────────────────────── -->
+      <section class="hero-section">
+        <h1 class="hero-title">
+          Grocery <span class="accent">Association</span><br>
+          Rule Mining System
+        </h1>
+        <p class="hero-desc">
+          Discover hidden purchasing patterns in grocery transaction data.
+          Upload your dataset and explore item frequencies, pair itemsets,
+          and confidence-based association rules — all powered by a pure
+          Pandas implementation.
+        </p>
+        <div class="hero-meta" id="heroStats">
+          <div class="meta-item">
+            <span class="meta-label">Transactions</span>
+            <span class="meta-value">—</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Unique Items</span>
+            <span class="meta-value">—</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Rules Generated</span>
+            <span class="meta-value">—</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Min Support</span>
+            <span class="meta-value">20%</span>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ─── UPLOAD SECTION ──────────────────────────── -->
+      <section class="upload-section">
+        <div class="section-header">
+          <div class="section-icon">📂</div>
+          <span class="section-title">Upload Dataset</span>
+          <span class="section-subtitle">Accepts .csv format only</span>
+        </div>
+
+        <div class="drop-zone" id="dropZone">
+          <input type="file" id="csvInput" accept=".csv" />
+          <span class="drop-zone-icon">📁</span>
+          <p class="drop-zone-label">
+            Drag &amp; drop your <strong>CSV file</strong> here
+          </p>
+          <p class="drop-zone-sub">or click anywhere in this area to browse</p>
+          <span class="upload-cta">Choose File</span>
+        </div>
+
+        <div class="upload-status" id="uploadStatus"></div>
+      </section>
+
+
+      <!-- ─── ACTION BUTTONS ──────────────────────────── -->
+      <section class="actions-section">
+        <div class="section-header">
+          <div class="section-icon">⚙️</div>
+          <span class="section-title">Pipeline Actions</span>
+          <span class="section-subtitle">Upload a CSV to enable all actions</span>
+        </div>
+
+        <div class="actions-grid">
+
+          <!-- Data buttons -->
+          <button class="action-btn disabled" data-action="raw-data">
+            <span class="a-icon">📄</span>
+            <span class="a-label">View Raw Data</span>
+            <span class="a-hint">df = pd.read_csv(…)</span>
+          </button>
+
+          <button class="action-btn disabled" data-action="clean-data">
+            <span class="a-icon">🧹</span>
+            <span class="a-label">Clean Data</span>
+            <span class="a-hint">drop_duplicates · dropna</span>
+          </button>
+
+          <button class="action-btn disabled" data-action="transactions">
+            <span class="a-icon">🗂️</span>
+            <span class="a-label">View Transactions</span>
+            <span class="a-hint">str.split(",")</span>
+          </button>
+
+          <button class="action-btn disabled" data-action="all-items">
+            <span class="a-icon">🏷️</span>
+            <span class="a-label">View All Items</span>
+            <span class="a-hint">unique item extraction</span>
+          </button>
+
+          <!-- Analysis buttons -->
+          <button class="action-btn disabled" data-action="frequency">
+            <span class="a-icon">📊</span>
+            <span class="a-label">Frequency Table</span>
+            <span class="a-hint">item_count + support</span>
+          </button>
+
+          <button class="action-btn disabled" data-action="frequent-items">
+            <span class="a-icon">⭐</span>
+            <span class="a-label">Frequent Items</span>
+            <span class="a-hint">support ≥ 0.20</span>
+          </button>
+
+          <button class="action-btn disabled" data-action="pair-itemsets">
+            <span class="a-icon">🔗</span>
+            <span class="a-label">Pair Itemsets</span>
+            <span class="a-hint">pair_counts loop</span>
+          </button>
+
+          <button class="action-btn disabled" data-action="assoc-rules">
+            <span class="a-icon">⚡</span>
+            <span class="a-label">Generate Rules</span>
+            <span class="a-hint">confidence A→B, B→A</span>
+          </button>
+
+          <!-- Chart buttons -->
+          <button class="action-btn disabled chart-btn" data-action="freq-chart">
+            <span class="a-icon">📈</span>
+            <span class="a-label">Frequency Chart</span>
+            <span class="a-hint">plot.bar · Item vs Freq</span>
+          </button>
+
+          <button class="action-btn disabled chart-btn" data-action="pair-chart">
+            <span class="a-icon">📉</span>
+            <span class="a-label">Pair Freq. Chart</span>
+            <span class="a-hint">plot.bar · Pair vs Freq</span>
+          </button>
+
+        </div>
+      </section>
+
+
+      <!-- ─── OUTPUT PANEL ─────────────────────────────── -->
+      <section class="output-section">
+        <div class="output-topbar">
+          <div class="output-topbar-left">
+            <div class="output-window-btns">
+              <div class="win-btn red"></div>
+              <div class="win-btn amber"></div>
+              <div class="win-btn green"></div>
+            </div>
+            <span class="output-title">OUTPUT —</span>
+            <span class="output-title-active" id="outputTitleActive">Waiting for action</span>
+          </div>
+        </div>
+
+        <div class="output-body" id="outputBody">
+          <div class="empty-state">
+            <span class="empty-state-icon">🔬</span>
+            <p class="empty-state-title">No output yet</p>
+            <p class="empty-state-sub">Upload a CSV and click any action button</p>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ─── CHART SECTION ────────────────────────────── -->
+      <section class="chart-section" id="chartSection" style="display:none;">
+        <div class="section-header">
+          <div class="section-icon">📊</div>
+          <span class="section-title">Visualizations</span>
+          <span class="section-subtitle">Generated from your dataset</span>
+        </div>
+
+        <div class="charts-row">
+
+          <div class="chart-card" id="freqChartCard">
+            <div class="chart-card-title">
+              <span class="dot" style="background:var(--teal-bright)"></span>
+              Item Frequency
+            </div>
+            <div class="chart-container">
+              <canvas id="freqChart"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-card" id="pairChartCard">
+            <div class="chart-card-title">
+              <span class="dot"></span>
+              Pair Frequency (Top 20)
+            </div>
+            <div class="chart-container">
+              <canvas id="pairChart"></canvas>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </div><!-- /page-body -->
+  </div><!-- /main-content -->
+
+</div><!-- /app-wrapper -->
+
+<script src="../js/script.js"></script>
+</body>
+</html>
